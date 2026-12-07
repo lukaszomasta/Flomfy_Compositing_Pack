@@ -18,9 +18,11 @@ start after the first normal Queue and are removed from history. Rewiring needs 
 | Flomfy Levels | `FlomfyCompLevels` | After Effects style: RGB master plus R, G, B, A, each with input black / gamma / white and output black / white, over the input histogram. Channels apply first, then the master. |
 | Flomfy Curves | `FlomfyCompCurves` | After Effects style: RGB master plus R, G, B, A over the input histogram. Click adds a point, drag moves it, double-click or drag off the canvas deletes it. Monotone cubic, flat beyond the end points. |
 | Flomfy Colour | `FlomfyCompColour` | Nuke Grade style: lift, gamma, gain, contrast (pivot 0.18), saturation, each with master + R, G, B; hue (master). Drag a value sideways (Shift = fine) or click to type; double-click a row name to reset it. |
-| Flomfy 2D Transform | `FlomfyCompTransform2D` | Move (pixels, +y up), rotate (degrees, + counter-clockwise), scale around the centre. Keeps the input resolution; uncovered areas get alpha 0. |
+| Flomfy Highlight Compress | `FlomfyCompHighlightCompress` | Soft clip: values above `threshold` bend smoothly (slope 1, no kink) towards `ceiling`. Curves: rational (soft shoulder), exponential (firmer), log (no hard limit). Channels: max (keep hue), per channel (hot colours go to white), luminance. Graph in stops with the before/after histograms. |
+| Flomfy Blur | `FlomfyCompBlur` | gaussian (default), box, triangle or quadratic. `size` is the reach in pixels (gaussian: sigma = size / 2). `repeat_edge` (on by default) repeats the border pixels, so the edges do not darken. Blurs premultiplied; any size costs about the same (FFT). |
+| Flomfy 2D Transform | `FlomfyCompTransform2D` | Move (pixels, +y up), rotate (degrees, + counter-clockwise), scale around the centre. Keeps the input resolution; uncovered areas get alpha 0. Filters: bicubic (default), simon, lanczos4, bilinear, nearest; the kernel filters run on the GPU when there is one. |
 | Flomfy Roto | `FlomfyCompRoto` | Animated bezier shapes (several per node) drawn on the plate in the node's own editor, rendered to the alpha. Per shape: mode (over, subtract, intersect, max), opacity, feather, invert, visible. Linear interpolation between keys, autokey. `combine` sets how the matte meets an incoming alpha (replace, multiply, over, subtract). |
-| Flomfy Resize/Crop | `FlomfyCompResizeCrop` | Crop pixels off each edge, then resize. 0 = keep. With keep_proportions, the height follows the width (or the width follows the height when the width is 0). |
+| Flomfy Resize/Crop | `FlomfyCompResizeCrop` | Crop pixels off each edge, then resize. 0 = keep. With keep_proportions, the height follows the width (or the width follows the height when the width is 0). Filters: bicubic (default), simon, lanczos4 (antialiased when shrinking), area, bilinear, nearest. |
 
 ## Flomfy Roto editor
 
@@ -87,3 +89,13 @@ renamed, because saved workflows use them.
 ## Tests
 
     python -m pytest tests
+
+## Resampling filters
+
+Used by Flomfy 2D Transform and Flomfy Resize/Crop (Nuke names):
+
+- **bicubic**: Keys / Catmull-Rom cubic (B=0, C=0.5). Sharp, with a little overshoot. The default.
+- **simon**: cubic with B=0, C=0.75. Sharper than bicubic, with more overshoot.
+- **lanczos4**: Lanczos 4 pixels wide (2 lobes each side). The sharpest; it can ring on hard edges.
+
+Overshoot is kept, because the pipeline is float. Only alpha is stopped from going below 0.

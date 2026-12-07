@@ -86,6 +86,8 @@ function dragLoop(onMove, onUp) {
 
 // =====================================================================================================
 // Levels (After Effects style): histogram, input black / gamma / white triangles, output black / white.
+// The histogram and triangles only show the values; they are edited in the fields below (drag sideways,
+// Shift = fine, click to type, double-click a row name to reset it), the same as Flomfy Colour.
 // Gamma's triangle sits where 0.5 lands: position = black + (white - black) * 0.5^gamma.
 const LEVELS_ID = { in_black: 0, in_white: 1, gamma: 1, out_black: 0, out_white: 1 };
 const LEVELS_DEFAULTS = Object.fromEntries(CHANNELS.map(([k]) => [k, { ...LEVELS_ID }]));
@@ -95,32 +97,32 @@ function levelsPanel(node, w) {
     let data = readSettings(w, LEVELS_DEFAULTS), ch = "rgb";
     const panel = el("div", PANEL_CSS);
     const [row, sel] = header(node, (c) => { ch = c; draw(); }, () => { data[ch] = { ...LEVELS_ID }; changed(); });
-    const cv = el("canvas", `width:100%;height:${LV.CANVAS_H}px;display:block;cursor:ew-resize;`);
+    const cv = el("canvas", `width:100%;height:${LV.CANVAS_H}px;display:block;`);
     const fields = {};
+    const grid = el("div", "display:grid;grid-template-columns:48px repeat(3, 1fr);gap:2px 3px;align-items:center;");
+    for (const t of ["", "black", "gamma", "white"]) grid.append(el("div", "text-align:center;color:#789;height:12px;", { textContent: t }));
     const fieldRow = (label, keys) => {
-        const r = el("div", "display:flex;align-items:center;gap:4px;height:18px;");
-        r.append(el("span", "width:42px;color:#9ab;", { textContent: label }));
-        for (const [key, name] of keys) {
-            r.append(el("span", "color:#789;", { textContent: name }));
-            const f = el("input", FIELD_CSS, { type: "text", title: `${label} ${name}` });
-            f.onchange = () => {
-                const v = parseFloat(f.value);
-                if (isFinite(v)) data[ch][key] = key === "gamma" ? clamp(v, 0.01, 10) : v;
+        const name = el("div", "color:#9ab;cursor:pointer;user-select:none;", { textContent: label, title: "Double-click to reset this row" });
+        name.ondblclick = () => { for (const k of keys) if (k) data[ch][k] = LEVELS_ID[k]; changed(); };
+        grid.append(name);
+        for (const key of keys) {
+            if (!key) { grid.append(el("div")); continue; }
+            const f = scrubField(() => data[ch][key], (v) => {
+                data[ch][key] = key === "gamma" ? +clamp(v, 0.01, 10).toFixed(3) : +v.toFixed(4);
                 changed();
-            };
+            }, 3, key === "gamma" ? 0.005 : 0.002);
+            f.title = `${label} ${key.split("_").pop()}: drag sideways (Shift = fine), click to type`;
             fields[key] = f;
-            r.append(f);
+            grid.append(f);
         }
-        return r;
     };
-    panel.append(row, cv,
-        fieldRow("Input", [["in_black", "black"], ["gamma", "gamma"], ["in_white", "white"]]),
-        fieldRow("Output", [["out_black", "black"], ["out_white", "white"]]));
+    fieldRow("Input", ["in_black", "gamma", "in_white"]);
+    fieldRow("Output", ["out_black", null, "out_white"]);
+    panel.append(row, cv, grid);
     panel._onWidth = () => draw();
 
     const W = () => cv.clientWidth || 240;
     const X = (v) => LV.PAD + clamp(v, 0, 1) * (W() - 2 * LV.PAD);
-    const V = (x) => clamp((x - LV.PAD) / (W() - 2 * LV.PAD), 0, 1);
     const gammaPos = (p) => p.in_black + (p.in_white - p.in_black) * Math.pow(0.5, p.gamma);
 
     function triangle(g, x, tipY, dir, fill) {
@@ -159,37 +161,16 @@ function levelsPanel(node, w) {
         g.fillRect(LV.PAD, LV.OUT_Y, iw, LV.OUT_H);
         triangle(g, X(p.out_black), LV.OUT_Y + LV.OUT_H + 1, 1, "#000");
         triangle(g, X(p.out_white), LV.OUT_Y + LV.OUT_H + 1, 1, "#fff");
-        for (const [k, f] of Object.entries(fields)) if (document.activeElement !== f) f.value = fmt(p[k]);
+        for (const [k, f] of Object.entries(fields)) {
+            if (document.activeElement !== f) f.value = fmt(p[k]);
+            f.style.color = p[k] !== LEVELS_ID[k] ? "#ffb060" : "#cfe";
+        }
         sel.style.color = col;
     }
 
     function changed() { draw(); writeSettings(node, w, data); }
 
-    cv.addEventListener("mousedown", (e) => {
-        const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, p = data[ch];
-        const handles = y < LV.OUT_Y - 2
-            ? [["in_black", X(p.in_black)], ["gamma", X(gammaPos(p))], ["in_white", X(p.in_white)]]
-            : [["out_black", X(p.out_black)], ["out_white", X(p.out_white)]];
-        handles.sort((a, b) => Math.abs(a[1] - x) - Math.abs(b[1] - x));
-        const key = handles[0][0];
-        const apply = (cx) => {
-            const v = V(cx - cv.getBoundingClientRect().left);
-            if (key === "in_black") p.in_black = Math.min(v, p.in_white - 0.01);
-            else if (key === "in_white") p.in_white = Math.max(v, p.in_black + 0.01);
-            else if (key === "gamma") {
-                const rel = clamp((v - p.in_black) / (p.in_white - p.in_black), 0.01, 0.99);
-                p.gamma = +clamp(Math.log(rel) / Math.log(0.5), 0.1, 10).toFixed(3);
-            } else p[key] = v;
-            for (const k of ["in_black", "in_white", "out_black", "out_white"]) p[k] = +p[k].toFixed(4);
-            changed();
-        };
-        apply(e.clientX);
-        dragLoop((ev) => apply(ev.clientX));
-        e.preventDefault();
-        e.stopPropagation();
-    });
-
-    addPanel(node, "flomfy_levels", panel, { getMinHeight: () => 206, getMaxHeight: () => 206 });
+    addPanel(node, "flomfy_levels", panel, { getMinHeight: () => 210, getMaxHeight: () => 210 });
     return { draw, load: () => { data = readSettings(w, LEVELS_DEFAULTS); draw(); } };
 }
 
