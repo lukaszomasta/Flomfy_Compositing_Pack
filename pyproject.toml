@@ -1,10 +1,15 @@
 [project]
 name = "flomfy-compositing-pack"
-description = "Compositing nodes for ComfyUI: Merge (29 operations), Viewer with scrub timeline and live updates, Levels, Curves, Colour, 2D Transform, Resize/Crop."
+description = "Compositing nodes for ComfyUI: Merge (29 operations), Viewer with scrub timeline and live updates, Levels, Curves, Colour, Highlight Compress, Blur, 2D Transform, Resize/Crop, Roto, Generator (solid colour, checkerboard, voronoi). 32-bit float, alpha travels with the image."
 version = "0.1.0"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/lukaszomasta/Flomfy_Compositing_Pack"
+Documentation = "https://github.com/lukaszomasta/Flomfy_Compositing_Pack#readme"
+"Bug Tracker" = "https://github.com/lukaszomasta/Flomfy_Compositing_Pack/issues"
 
 [tool.comfy]
 PublisherId = "pandavfx"

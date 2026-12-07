@@ -21,7 +21,7 @@ from flomfy_comp.transform import Transform2D  # noqa: E402
 
 def test_ids_and_names():
     ids = {"FlomfyCompMerge", "FlomfyCompViewer", "FlomfyCompLevels", "FlomfyCompCurves", "FlomfyCompColour",
-           "FlomfyCompTransform2D", "FlomfyCompResizeCrop"}
+           "FlomfyCompTransform2D", "FlomfyCompResizeCrop", "FlomfyCompGenerator"}
     assert ids <= set(NODE_CLASS_MAPPINGS)
     assert all(NODE_DISPLAY_NAME_MAPPINGS[i].startswith("FlomfyComp ") for i in ids)
 

@@ -17,6 +17,7 @@ the images entering the changed part of the graph through an internal one-frame 
 
 | Node | id | What it does |
 |---|---|---|
+| FlomfyComp Generator | `FlomfyCompGenerator` | No inputs; makes one opaque frame at `width` × `height` (default 1920 × 1088). `solid colour`: set in the colour panel (hue/saturation wheel, value bar, H S V and R G B float fields, hex); RGB and V can go above 1. `checkerboard`: white / 0.5 grey, `density` squares across the width. `voronoi`: random-colour cells, `density` cells across the width, `variation` picks another layout. |
 | FlomfyComp Merge | `FlomfyCompMerge` | Front (A) over back (B) with 29 operations. The back sets the output resolution and frame count; the front is centred on it without scaling. A single-frame back is held for the length of the front. |
 | FlomfyComp Viewer | `FlomfyCompViewer` | On-node viewer: proxy (512px) / full toggle, RGB / alpha toggle, scrub timeline with transport. Frames load only around the playhead. LIVE tag turns live updates on or off. |
 | FlomfyComp Levels | `FlomfyCompLevels` | After Effects style: RGB master plus R, G, B, A, each with input black / gamma / white and output black / white, over the input histogram. Channels apply first, then the master. |

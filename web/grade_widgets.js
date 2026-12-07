@@ -77,7 +77,7 @@ function drawHistogram(g, hist, ch, x0, y0, w, h) {
     g.restore();
 }
 
-function dragLoop(onMove, onUp) {
+export function dragLoop(onMove, onUp) {
     const move = (e) => onMove(e);
     const up = (e) => { document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up); onUp?.(e); };
     document.addEventListener("mousemove", move);
@@ -379,7 +379,7 @@ function colourPanel(node, w) {
     return { draw, load: () => { data = readSettings(w, COLOUR_DEFAULTS); draw(); } };
 }
 
-function scrubField(get, set, decimals, step) {
+export function scrubField(get, set, decimals, step) {
     const f = el("input", FIELD_CSS + "width:100%;box-sizing:border-box;cursor:ew-resize;", { type: "text", readOnly: true });
     f.addEventListener("mousedown", (e) => {
         if (!f.readOnly) return; // typing
