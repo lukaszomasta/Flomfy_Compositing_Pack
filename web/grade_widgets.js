@@ -91,17 +91,19 @@ function dragLoop(onMove, onUp) {
 // Gamma's triangle sits where 0.5 lands: position = black + (white - black) * 0.5^gamma.
 const LEVELS_ID = { in_black: 0, in_white: 1, gamma: 1, out_black: 0, out_white: 1 };
 const LEVELS_DEFAULTS = Object.fromEntries(CHANNELS.map(([k]) => [k, { ...LEVELS_ID }]));
-const LV = { PAD: 8, HIST_H: 84, IN_Y: 86, OUT_Y: 104, OUT_H: 9, CANVAS_H: 124 };
+// the histogram takes the canvas height left over above the triangles and the output strip (40px);
+// the canvas takes the panel height left over by the header and the fields, so it follows the node
+const LV = { PAD: 8, BELOW: 40, OUT_H: 9, MIN_CANVAS_H: 124, MIN_PANEL_H: 210 };
 
 function levelsPanel(node, w) {
     let data = readSettings(w, LEVELS_DEFAULTS), ch = "rgb";
-    const panel = el("div", PANEL_CSS);
+    const panel = el("div", PANEL_CSS + "height:100%;");
     const [row, sel] = header(node, (c) => { ch = c; draw(); }, () => { data[ch] = { ...LEVELS_ID }; changed(); });
     const resetAll = el("button", "height:18px;padding:0 6px;background:#2b2b30;color:#dde;border:0;border-radius:2px;font:10px sans-serif;cursor:pointer;",
         { textContent: "reset all", title: "Reset the levels of every channel (RGB, R, G, B, A)" });
     resetAll.onclick = () => { data = copy(LEVELS_DEFAULTS); changed(); };
     row.append(resetAll);
-    const cv =el("canvas", `width:100%;height:${LV.CANVAS_H}px;display:block;`);
+    const cv = el("canvas", `width:100%;flex:1 1 0;min-height:${LV.MIN_CANVAS_H}px;display:block;`);
     const fields = {};
     const grid = el("div", "display:grid;grid-template-columns:48px repeat(3, 1fr);gap:2px 3px;align-items:center;");
     for (const t of ["", "black", "gamma", "white"]) grid.append(el("div", "text-align:center;color:#789;height:12px;", { textContent: t }));
@@ -143,28 +145,29 @@ function levelsPanel(node, w) {
     }
 
     function draw() {
-        const [g, Wd] = sizeCanvas(cv, LV.CANVAS_H);
+        const [g, Wd, Hd] = sizeCanvas(cv);
         const p = data[ch], col = CH_COLOUR[ch], iw = Wd - 2 * LV.PAD;
-        g.clearRect(0, 0, Wd, LV.CANVAS_H);
+        const HIST_H = Math.max(LV.MIN_CANVAS_H, Hd) - LV.BELOW, IN_Y = HIST_H + 2, OUT_Y = HIST_H + 20;
+        g.clearRect(0, 0, Wd, Hd);
         g.fillStyle = "#0e0e0e";
-        g.fillRect(LV.PAD, 0, iw, LV.HIST_H);
-        drawHistogram(g, node._flomfyHist, ch, LV.PAD, 0, iw, LV.HIST_H);
+        g.fillRect(LV.PAD, 0, iw, HIST_H);
+        drawHistogram(g, node._flomfyHist, ch, LV.PAD, 0, iw, HIST_H);
         if (!node._flomfyHist) {
             g.fillStyle = "#556"; g.textAlign = "center"; g.font = "10px sans-serif";
-            g.fillText("histogram after the node runs", Wd / 2, LV.HIST_H / 2);
+            g.fillText("histogram after the node runs", Wd / 2, HIST_H / 2);
         }
         g.strokeStyle = "rgba(255,255,255,0.15)";
-        for (const v of [p.in_black, gammaPos(p), p.in_white]) { g.beginPath(); g.moveTo(X(v) + 0.5, 0); g.lineTo(X(v) + 0.5, LV.HIST_H); g.stroke(); }
-        triangle(g, X(p.in_black), LV.IN_Y, 1, "#000");
-        triangle(g, X(gammaPos(p)), LV.IN_Y, 1, "#808080");
-        triangle(g, X(p.in_white), LV.IN_Y, 1, "#fff");
+        for (const v of [p.in_black, gammaPos(p), p.in_white]) { g.beginPath(); g.moveTo(X(v) + 0.5, 0); g.lineTo(X(v) + 0.5, HIST_H); g.stroke(); }
+        triangle(g, X(p.in_black), IN_Y, 1, "#000");
+        triangle(g, X(gammaPos(p)), IN_Y, 1, "#808080");
+        triangle(g, X(p.in_white), IN_Y, 1, "#fff");
         const grad = g.createLinearGradient(LV.PAD, 0, LV.PAD + iw, 0);
         grad.addColorStop(0, "#000");
         grad.addColorStop(1, ch === "rgb" || ch === "a" ? "#fff" : col);
         g.fillStyle = grad;
-        g.fillRect(LV.PAD, LV.OUT_Y, iw, LV.OUT_H);
-        triangle(g, X(p.out_black), LV.OUT_Y + LV.OUT_H + 1, 1, "#000");
-        triangle(g, X(p.out_white), LV.OUT_Y + LV.OUT_H + 1, 1, "#fff");
+        g.fillRect(LV.PAD, OUT_Y, iw, LV.OUT_H);
+        triangle(g, X(p.out_black), OUT_Y + LV.OUT_H + 1, 1, "#000");
+        triangle(g, X(p.out_white), OUT_Y + LV.OUT_H + 1, 1, "#fff");
         for (const [k, f] of Object.entries(fields)) {
             if (document.activeElement !== f) f.value = fmt(p[k]);
             f.style.color = p[k] !== LEVELS_ID[k] ? "#ffb060" : "#cfe";
@@ -174,7 +177,7 @@ function levelsPanel(node, w) {
 
     function changed() { draw(); writeSettings(node, w, data); }
 
-    addPanel(node, "flomfy_levels", panel, { getMinHeight: () => 210, getMaxHeight: () => 210 });
+    addPanel(node, "flomfy_levels", panel, { getMinHeight: () => LV.MIN_PANEL_H });
     return { draw, load: () => { data = readSettings(w, LEVELS_DEFAULTS); draw(); } };
 }
 

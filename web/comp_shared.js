@@ -15,8 +15,11 @@ export function addPanel(node, name, el, options) {
             const r = onDraw?.apply(this, arguments);
             for (const [panel, widget] of this._flomfyPanels) {
                 const px = Math.max(10, this.size[0] - 2 * (widget.margin ?? 10)) + "px";
-                if (panel.style.width !== px) {
+                // redraw on a width change, and on a height change for panels that fill the node
+                const h = panel.clientHeight;
+                if (panel.style.width !== px || panel._lastH !== h) {
                     panel.style.width = px;
+                    panel._lastH = h;
                     panel._onWidth?.();
                 }
             }
