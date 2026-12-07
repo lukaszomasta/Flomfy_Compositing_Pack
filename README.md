@@ -1,7 +1,9 @@
 # Flomfy Compositing Pack
 
-Compositing nodes for ComfyUI. Display names follow **Flomfy &lt;Name&gt;**; node ids keep the `FlomfyComp`
+Compositing nodes for ComfyUI. Display names follow **FlomfyComp &lt;Name&gt;**; node ids keep the `FlomfyComp`
 prefix and are never renamed (saved workflows use them).
+
+![The Flomfy Compositing Pack nodes in ComfyUI](docs/screenshot.png)
 
 **Conventions:** every node takes `image` and an optional `alpha` (MASK, 1 = opaque; default: the image's
 4th channel, else opaque) and outputs both, so the alpha travels down the chain. LoadImage's MASK is inverted
@@ -15,19 +17,19 @@ about 0.7 s after the last change, every frame is computed again. For this the l
 the images entering the changed part of the graph through an internal one-frame node
 (`FlomfyCompLiveFrame`, hidden from the node menu). Normal runs never contain it, so their cache is not affected.
 
-| Node | id | What it does |
-|---|---|---|
-| FlomfyComp Generator | `FlomfyCompGenerator` | No inputs; makes one opaque frame at `width` × `height` (default 1920 × 1088). `solid colour`: set in the colour panel (hue/saturation wheel, value bar, H S V and R G B float fields, hex); RGB and V can go above 1. `checkerboard`: white / 0.5 grey, `density` squares across the width. `voronoi`: random-colour cells, `density` cells across the width, `variation` picks another layout. |
-| FlomfyComp Merge | `FlomfyCompMerge` | Front (A) over back (B) with 29 operations. The back sets the output resolution and frame count; the front is centred on it without scaling. A single-frame back is held for the length of the front. |
-| FlomfyComp Viewer | `FlomfyCompViewer` | On-node viewer: proxy (512px) / full toggle, RGB / alpha toggle, scrub timeline with transport. Frames load only around the playhead. LIVE tag turns live updates on or off. |
-| FlomfyComp Levels | `FlomfyCompLevels` | After Effects style: RGB master plus R, G, B, A, each with input black / gamma / white and output black / white, over the input histogram. Channels apply first, then the master. |
-| FlomfyComp Curves | `FlomfyCompCurves` | After Effects style: RGB master plus R, G, B, A over the input histogram. Click adds a point, drag moves it, double-click or drag off the canvas deletes it. Monotone cubic, flat beyond the end points. |
-| FlomfyComp Colour | `FlomfyCompColour` | Nuke Grade style: lift, gamma, gain, contrast (pivot 0.18), saturation, each with master + R, G, B; hue (master). Drag a value sideways (Shift = fine) or click to type; double-click a row name to reset it. |
-| FlomfyComp Highlight Compress | `FlomfyCompHighlightCompress` | Soft clip: values above `threshold` bend smoothly (slope 1, no kink) towards `ceiling`. Curves: rational (soft shoulder), exponential (firmer), log (no hard limit). Channels: max (keep hue), per channel (hot colours go to white), luminance. Graph in stops with the before/after histograms. |
-| FlomfyComp Blur | `FlomfyCompBlur` | gaussian (default), box, triangle or quadratic. `size` is the reach in pixels (gaussian: sigma = size / 2). `repeat_edge` (on by default) repeats the border pixels, so the edges do not darken. Blurs premultiplied; any size costs about the same (FFT). |
-| FlomfyComp 2D Transform | `FlomfyCompTransform2D` | Move (pixels, +y up), rotate (degrees, + counter-clockwise), scale around the centre. `scale_x` / `scale_y` are separate; a negative value flips that axis. With `uniform` on (the default) they keep the same size, each with its own flip. Keeps the input resolution; uncovered areas get alpha 0. Filters: bicubic (default), simon, lanczos4, bilinear, nearest; the kernel filters run on the GPU when there is one. |
-| FlomfyComp Roto | `FlomfyCompRoto` | Animated bezier shapes (several per node) drawn on the plate in the node's own editor, rendered to the alpha. Per shape: mode (over, subtract, intersect, max), opacity, feather, invert, visible. Linear interpolation between keys, autokey. `combine` sets how the matte meets an incoming alpha (replace, multiply, over, subtract). |
-| FlomfyComp Resize/Crop | `FlomfyCompResizeCrop` | Crop pixels off each edge, then resize. 0 = keep. With keep_proportions, the height follows the width (or the width follows the height when the width is 0). Filters: bicubic (default), simon, lanczos4 (antialiased when shrinking), area, bilinear, nearest. |
+| Node | Preview | id | What it does |
+|---|---|---|---|
+| FlomfyComp Generator | <img src="docs/nodes/generator.png" width="240" alt="FlomfyComp Generator"> | `FlomfyCompGenerator` | No inputs; makes one opaque frame at `width` × `height` (default 1920 × 1088). `solid colour`: set in the colour panel (hue/saturation wheel, value bar, H S V and R G B float fields, hex); RGB and V can go above 1. `checkerboard`: white / 0.5 grey, `density` squares across the width. `voronoi`: random-colour cells, `density` cells across the width, `variation` picks another layout. |
+| FlomfyComp Merge | <img src="docs/nodes/merge.png" width="240" alt="FlomfyComp Merge"> | `FlomfyCompMerge` | Front (A) over back (B) with 29 operations. The back sets the output resolution and frame count; the front is centred on it without scaling. A single-frame back is held for the length of the front. |
+| FlomfyComp Viewer | <img src="docs/nodes/viewer.png" width="240" alt="FlomfyComp Viewer"> | `FlomfyCompViewer` | On-node viewer: proxy (512px) / full toggle, RGB / alpha toggle, scrub timeline with transport. Frames load only around the playhead. LIVE tag turns live updates on or off. |
+| FlomfyComp Levels | <img src="docs/nodes/levels.png" width="240" alt="FlomfyComp Levels"> | `FlomfyCompLevels` | After Effects style: RGB master plus R, G, B, A, each with input black / gamma / white and output black / white, over the input histogram. Channels apply first, then the master. |
+| FlomfyComp Curves | <img src="docs/nodes/curves.png" width="240" alt="FlomfyComp Curves"> | `FlomfyCompCurves` | After Effects style: RGB master plus R, G, B, A over the input histogram. Click adds a point, drag moves it, double-click or drag off the canvas deletes it. Monotone cubic, flat beyond the end points. |
+| FlomfyComp Colour | <img src="docs/nodes/colour.png" width="240" alt="FlomfyComp Colour"> | `FlomfyCompColour` | Nuke Grade style: lift, gamma, gain, contrast (pivot 0.18), saturation, each with master + R, G, B; hue (master). Drag a value sideways (Shift = fine) or click to type; double-click a row name to reset it. |
+| FlomfyComp Highlight Compress | <img src="docs/nodes/compress.png" width="240" alt="FlomfyComp Highlight Compress"> | `FlomfyCompHighlightCompress` | Soft clip: values above `threshold` bend smoothly (slope 1, no kink) towards `ceiling`. Curves: rational (soft shoulder), exponential (firmer), log (no hard limit). Channels: max (keep hue), per channel (hot colours go to white), luminance. Graph in stops with the before/after histograms. |
+| FlomfyComp Blur | <img src="docs/nodes/blur.png" width="240" alt="FlomfyComp Blur"> | `FlomfyCompBlur` | gaussian (default), box, triangle or quadratic. `size` is the reach in pixels (gaussian: sigma = size / 2). `repeat_edge` (on by default) repeats the border pixels, so the edges do not darken. Blurs premultiplied; any size costs about the same (FFT). |
+| FlomfyComp 2D Transform | <img src="docs/nodes/transform.png" width="240" alt="FlomfyComp 2D Transform"> | `FlomfyCompTransform2D` | Move (pixels, +y up), rotate (degrees, + counter-clockwise), scale around the centre. `scale_x` / `scale_y` are separate; a negative value flips that axis. With `uniform` on (the default) they keep the same size, each with its own flip. Keeps the input resolution; uncovered areas get alpha 0. Filters: bicubic (default), simon, lanczos4, bilinear, nearest; the kernel filters run on the GPU when there is one. |
+| FlomfyComp Roto | <img src="docs/nodes/roto.png" width="240" alt="FlomfyComp Roto"> | `FlomfyCompRoto` | Animated bezier shapes (several per node) drawn on the plate in the node's own editor, rendered to the alpha. Per shape: mode (over, subtract, intersect, max), opacity, feather, invert, visible. Linear interpolation between keys, autokey. `combine` sets how the matte meets an incoming alpha (replace, multiply, over, subtract). |
+| FlomfyComp Resize/Crop | <img src="docs/nodes/resize.png" width="240" alt="FlomfyComp Resize/Crop"> | `FlomfyCompResizeCrop` | Crop pixels off each edge, then resize. 0 = keep. With keep_proportions, the height follows the width (or the width follows the height when the width is 0). Filters: bicubic (default), simon, lanczos4 (antialiased when shrinking), area, bilinear, nearest. |
 
 ## FlomfyComp Roto editor
 
