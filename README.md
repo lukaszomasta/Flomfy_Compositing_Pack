@@ -7,35 +7,39 @@ prefix and are never renamed (saved workflows use them).
 4th channel, else opaque) and outputs both, so the alpha travels down the chain. LoadImage's MASK is inverted
 (1 = transparent): put an InvertMask in between. All math is 32-bit float and nothing is clipped.
 
-**Previews and live updates:** only **Flomfy Viewer** shows a picture. When you change a setting on any
-Flomfy Comp node, the viewers downstream of it re-run, and everything unchanged comes from cache. These live runs
+**Previews and live updates:** only **FlomfyComp Viewer** shows a picture. When you change a setting on any
+FlomfyComp node, the viewers downstream of it re-run, and everything unchanged comes from cache. These live runs
 start after the first normal Queue and are removed from history. Rewiring needs a normal Queue.
+While you keep changing a value, only the frame the viewer shows is computed (a fraction of a second);
+about 0.7 s after the last change, every frame is computed again. For this the live run's prompt passes
+the images entering the changed part of the graph through an internal one-frame node
+(`FlomfyCompLiveFrame`, hidden from the node menu). Normal runs never contain it, so their cache is not affected.
 
 | Node | id | What it does |
 |---|---|---|
-| Flomfy Merge | `FlomfyCompMerge` | Front (A) over back (B) with 29 operations. The back sets the output resolution and frame count; the front is centred on it without scaling. A single-frame back is held for the length of the front. |
-| Flomfy Viewer | `FlomfyCompViewer` | On-node viewer: proxy (512px) / full toggle, RGB / alpha toggle, scrub timeline with transport. Frames load only around the playhead. LIVE tag turns live updates on or off. |
-| Flomfy Levels | `FlomfyCompLevels` | After Effects style: RGB master plus R, G, B, A, each with input black / gamma / white and output black / white, over the input histogram. Channels apply first, then the master. |
-| Flomfy Curves | `FlomfyCompCurves` | After Effects style: RGB master plus R, G, B, A over the input histogram. Click adds a point, drag moves it, double-click or drag off the canvas deletes it. Monotone cubic, flat beyond the end points. |
-| Flomfy Colour | `FlomfyCompColour` | Nuke Grade style: lift, gamma, gain, contrast (pivot 0.18), saturation, each with master + R, G, B; hue (master). Drag a value sideways (Shift = fine) or click to type; double-click a row name to reset it. |
-| Flomfy Highlight Compress | `FlomfyCompHighlightCompress` | Soft clip: values above `threshold` bend smoothly (slope 1, no kink) towards `ceiling`. Curves: rational (soft shoulder), exponential (firmer), log (no hard limit). Channels: max (keep hue), per channel (hot colours go to white), luminance. Graph in stops with the before/after histograms. |
-| Flomfy Blur | `FlomfyCompBlur` | gaussian (default), box, triangle or quadratic. `size` is the reach in pixels (gaussian: sigma = size / 2). `repeat_edge` (on by default) repeats the border pixels, so the edges do not darken. Blurs premultiplied; any size costs about the same (FFT). |
-| Flomfy 2D Transform | `FlomfyCompTransform2D` | Move (pixels, +y up), rotate (degrees, + counter-clockwise), scale around the centre. Keeps the input resolution; uncovered areas get alpha 0. Filters: bicubic (default), simon, lanczos4, bilinear, nearest; the kernel filters run on the GPU when there is one. |
-| Flomfy Roto | `FlomfyCompRoto` | Animated bezier shapes (several per node) drawn on the plate in the node's own editor, rendered to the alpha. Per shape: mode (over, subtract, intersect, max), opacity, feather, invert, visible. Linear interpolation between keys, autokey. `combine` sets how the matte meets an incoming alpha (replace, multiply, over, subtract). |
-| Flomfy Resize/Crop | `FlomfyCompResizeCrop` | Crop pixels off each edge, then resize. 0 = keep. With keep_proportions, the height follows the width (or the width follows the height when the width is 0). Filters: bicubic (default), simon, lanczos4 (antialiased when shrinking), area, bilinear, nearest. |
+| FlomfyComp Merge | `FlomfyCompMerge` | Front (A) over back (B) with 29 operations. The back sets the output resolution and frame count; the front is centred on it without scaling. A single-frame back is held for the length of the front. |
+| FlomfyComp Viewer | `FlomfyCompViewer` | On-node viewer: proxy (512px) / full toggle, RGB / alpha toggle, scrub timeline with transport. Frames load only around the playhead. LIVE tag turns live updates on or off. |
+| FlomfyComp Levels | `FlomfyCompLevels` | After Effects style: RGB master plus R, G, B, A, each with input black / gamma / white and output black / white, over the input histogram. Channels apply first, then the master. |
+| FlomfyComp Curves | `FlomfyCompCurves` | After Effects style: RGB master plus R, G, B, A over the input histogram. Click adds a point, drag moves it, double-click or drag off the canvas deletes it. Monotone cubic, flat beyond the end points. |
+| FlomfyComp Colour | `FlomfyCompColour` | Nuke Grade style: lift, gamma, gain, contrast (pivot 0.18), saturation, each with master + R, G, B; hue (master). Drag a value sideways (Shift = fine) or click to type; double-click a row name to reset it. |
+| FlomfyComp Highlight Compress | `FlomfyCompHighlightCompress` | Soft clip: values above `threshold` bend smoothly (slope 1, no kink) towards `ceiling`. Curves: rational (soft shoulder), exponential (firmer), log (no hard limit). Channels: max (keep hue), per channel (hot colours go to white), luminance. Graph in stops with the before/after histograms. |
+| FlomfyComp Blur | `FlomfyCompBlur` | gaussian (default), box, triangle or quadratic. `size` is the reach in pixels (gaussian: sigma = size / 2). `repeat_edge` (on by default) repeats the border pixels, so the edges do not darken. Blurs premultiplied; any size costs about the same (FFT). |
+| FlomfyComp 2D Transform | `FlomfyCompTransform2D` | Move (pixels, +y up), rotate (degrees, + counter-clockwise), scale around the centre. `scale_x` / `scale_y` are separate; a negative value flips that axis. With `uniform` on (the default) they keep the same size, each with its own flip. Keeps the input resolution; uncovered areas get alpha 0. Filters: bicubic (default), simon, lanczos4, bilinear, nearest; the kernel filters run on the GPU when there is one. |
+| FlomfyComp Roto | `FlomfyCompRoto` | Animated bezier shapes (several per node) drawn on the plate in the node's own editor, rendered to the alpha. Per shape: mode (over, subtract, intersect, max), opacity, feather, invert, visible. Linear interpolation between keys, autokey. `combine` sets how the matte meets an incoming alpha (replace, multiply, over, subtract). |
+| FlomfyComp Resize/Crop | `FlomfyCompResizeCrop` | Crop pixels off each edge, then resize. 0 = keep. With keep_proportions, the height follows the width (or the width follows the height when the width is 0). Filters: bicubic (default), simon, lanczos4 (antialiased when shrinking), area, bilinear, nearest. |
 
-## Flomfy Roto editor
+## FlomfyComp Roto editor
 
 Queue once to load the plate into the node. Then:
 
 - **Draw:** click **+ shape**. Click places a corner point, click-drag a smooth point. Click the first point (or Enter) closes the shape; Esc cancels.
-- **Edit:** drag a point (Shift-click adds to the selection) or a tangent end (Alt breaks the pair). Drag inside a shape to move it, drag on empty space to box-select. Ctrl-click the outline inserts a point; double-click a point toggles corner/smooth. Delete removes the selected points; Ctrl+A selects all.
+- **Edit:** drag a point (Shift-click adds to the selection) or a tangent end (Alt breaks the pair). Drag inside a shape to move it, drag on empty space to box-select. Ctrl-click the outline inserts a point. Right-click a point (or double-click it, or use the **cusp** button for the selected points) to cusp / smooth it: if any of the points is smooth they all become cusps, else they all become smooth. Delete removes the selected points; Ctrl+A selects all.
 - **View:** mouse wheel zooms, middle-drag (or Alt-drag on empty space) pans, F fits. The **full / proxy** tag switches the plate resolution.
 - **Keys:** with **autokey** on, an edit on a frame without a key sets one there; with it off, the edit moves every key. The timeline shows the selected shape's keys (diamonds) and has previous/next key, **set key**, **delete key**. Left/right arrows step frames.
 
 The shapes live in the hidden `settings` widget, so they are saved with the workflow. Each edit re-renders the matte and updates the viewers downstream from cache; the plate frames are written again only when the input changes.
 
-## Flomfy Merge
+## FlomfyComp Merge
 
 | Input | |
 |---|---|
@@ -92,7 +96,7 @@ renamed, because saved workflows use them.
 
 ## Resampling filters
 
-Used by Flomfy 2D Transform and Flomfy Resize/Crop (Nuke names):
+Used by FlomfyComp 2D Transform and FlomfyComp Resize/Crop (Nuke names):
 
 - **bicubic**: Keys / Catmull-Rom cubic (B=0, C=0.5). Sharp, with a little overshoot. The default.
 - **simon**: cubic with B=0, C=0.75. Sharper than bicubic, with more overshoot.

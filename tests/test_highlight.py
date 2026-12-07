@@ -13,7 +13,7 @@ from flomfy_comp.highlight import CURVES, HighlightCompress, compress  # noqa: E
 
 
 def test_name():
-    assert NODE_DISPLAY_NAME_MAPPINGS["FlomfyCompHighlightCompress"] == "Flomfy Highlight Compress"
+    assert NODE_DISPLAY_NAME_MAPPINGS["FlomfyCompHighlightCompress"] == "FlomfyComp Highlight Compress"
 
 
 @pytest.mark.parametrize("curve", CURVES)

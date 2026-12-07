@@ -1,4 +1,4 @@
-"""Flomfy Levels: After Effects style Levels for the RGB master and R, G, B, A separately.
+"""FlomfyComp Levels: After Effects style Levels for the RGB master and R, G, B, A separately.
 
 Settings live in one JSON string, edited by the Levels panel in web/grade_widgets.js (histogram,
 input black / gamma / white and output black / white per channel). Per-channel levels apply first,
@@ -56,4 +56,4 @@ class Levels:
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompLevels": Levels}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompLevels": "Flomfy Levels"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompLevels": "FlomfyComp Levels"}

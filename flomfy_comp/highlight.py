@@ -1,4 +1,4 @@
-"""Flomfy Highlight Compress: bring very bright values down smoothly, above a threshold.
+"""FlomfyComp Highlight Compress: bring very bright values down smoothly, above a threshold.
 
 Below `threshold` nothing changes. Above it a curve takes over that starts with slope 1 (no kink at the
 threshold) and bends the values down. With d = x - threshold and k = ceiling - threshold:
@@ -115,4 +115,4 @@ class HighlightCompress:
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompHighlightCompress": HighlightCompress}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompHighlightCompress": "Flomfy Highlight Compress"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompHighlightCompress": "FlomfyComp Highlight Compress"}

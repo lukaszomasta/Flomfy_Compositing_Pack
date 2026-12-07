@@ -1,4 +1,4 @@
-// Flomfy Roto - shape data and editing rules, kept free of DOM so they can be tested on their own.
+// FlomfyComp Roto - shape data and editing rules, kept free of DOM so they can be tested on their own.
 // Must agree with flomfy_comp/roto.py: points are [x, y, in_x, in_y, out_x, out_y] in image pixels
 // (y down), tangents relative to their point; keys are {"<frame>": points}; linear between keys,
 // held before the first and after the last.

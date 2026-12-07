@@ -1,4 +1,4 @@
-// Flomfy Roto - the node's editor: the plate at full resolution with zoom / pan, bezier drawing and
+// FlomfyComp Roto - the node's editor: the plate at full resolution with zoom / pan, bezier drawing and
 // editing, a shape list and a keyframe timeline. The shapes live in the hidden "settings" widget
 // (JSON, see flomfy_comp/roto.py); every edit writes it and re-runs the viewers downstream.
 //
@@ -133,9 +133,25 @@ function createEditor(node, w) {
     };
     const invert = check("invert", "invert", "Invert this shape");
     const visible = check("visible", "visible", "Render and show this shape");
+    const cuspBtn = button("cusp", "Cusp / smooth the selected points (or right-click a point). "
+        + "If any of them is smooth they all become cusps, else they all become smooth.", () => cuspPoints([...R.selPts]));
     rowB.append(el("span", "", { textContent: "mode" }), modeSel, el("span", "", { textContent: "opacity" }), opacity,
-        el("span", "", { textContent: "feather" }), feather, invert, visible);
+        el("span", "", { textContent: "feather" }), feather, invert, visible, cuspBtn);
     bar.append(rowA, rowB);
+
+    // Cusp (corner, no tangents) or smooth the points `indices` of the selected shape at the current frame.
+    // If any of them is smooth, all become cusps; if all are cusps, all become smooth.
+    function cuspPoints(indices) {
+        const s = shape();
+        if (!s || !indices.length) return;
+        const pts = pointsAt(s, R.cur);
+        const isSmooth = (p) => !!(p && (p[2] || p[3] || p[4] || p[5]));
+        const makeCusp = indices.some((j) => isSmooth(pts[j]));
+        editAt(s, R.cur, autokey(), (q) => {
+            for (const j of indices) if (q[j] && isSmooth(q[j]) === makeCusp) toggleSmooth(q, j);
+        });
+        save(); refresh();
+    }
 
     function moveShape(d) {
         const i = R.sel, j = i + d;
@@ -411,6 +427,7 @@ function createEditor(node, w) {
         invert.box.checked = !!s?.invert;
         visible.box.checked = s ? s.visible !== false : true;
         for (const c of [nameBox, modeSel, opacity, feather, invert.box, visible.box, delBtn, upBtn, downBtn]) c.disabled = !s;
+        cuspBtn.disabled = !s;
         drawBtn.style.background = R.tool === "draw" ? "#4a3a1a" : "#2b2b30";
         autoBtn.style.background = autokey() ? "#5a2a2a" : "#2b2b30";
         autoBtn.style.color = autokey() ? "#ff9a9a" : "#dde";
@@ -532,7 +549,7 @@ function createEditor(node, w) {
         }, () => refresh());
     }
 
-    cv.addEventListener("contextmenu", (e) => e.preventDefault());
+    cv.addEventListener("contextmenu", (e) => { e.preventDefault(); e.stopPropagation(); });
     cv.addEventListener("wheel", (e) => {
         if (!R.size) return;
         e.preventDefault();
@@ -568,6 +585,13 @@ function createEditor(node, w) {
                 R.view.fitted = false;
                 draw();
             });
+            return;
+        }
+        if (e.button === 2) {
+            // right-click a point: cusp / smooth it (all the selected points when it is one of them)
+            e.preventDefault();
+            const j = R.tool === "edit" && s ? hitPoint(pts, m) : -1;
+            if (j >= 0) cuspPoints(R.selPts.has(j) ? [...R.selPts] : [j]);
             return;
         }
         if (e.button !== 0) return;
@@ -733,6 +757,12 @@ function createEditor(node, w) {
     };
 }
 
+// live_frame is set only inside live-update prompts (comp_shared.js), never wired by the user.
+function dropLiveSocket(node) {
+    const i = (node.inputs || []).findIndex((x) => x.name === "live_frame");
+    if (i >= 0) node.removeInput(i);
+}
+
 app.registerExtension({
     name: "Flomfy.CompRoto",
     async beforeRegisterNodeDef(nodeType, nodeData) {
@@ -741,6 +771,7 @@ app.registerExtension({
         const onCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {
             const r = onCreated?.apply(this, arguments);
+            dropLiveSocket(this);
             const w = (this.widgets || []).find((x) => x.name === "settings");
             if (w) {
                 hideWidget(w);
@@ -754,6 +785,7 @@ app.registerExtension({
         const onConfigure = nodeType.prototype.onConfigure;
         nodeType.prototype.onConfigure = function () {
             const r = onConfigure?.apply(this, arguments);
+            dropLiveSocket(this); // workflows saved before it was hidden still carry it
             this._flomfyRoto?.load(); // saved shapes arrive after onNodeCreated
             return r;
         };

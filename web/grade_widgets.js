@@ -1,4 +1,4 @@
-// Flomfy Compositing Pack - editor panels for Flomfy Levels, Flomfy Curves and Flomfy Colour.
+// Flomfy Compositing Pack - editor panels for FlomfyComp Levels, FlomfyComp Curves and FlomfyComp Colour.
 // Each node keeps its settings in one hidden JSON "settings" widget (what the backend reads); the panel
 // edits that JSON and asks the viewers downstream to re-run (comp_shared.js notifyChange).
 // Levels and Curves draw the input histogram the node sends after it runs (ui.flomfy_hist).
@@ -87,7 +87,7 @@ function dragLoop(onMove, onUp) {
 // =====================================================================================================
 // Levels (After Effects style): histogram, input black / gamma / white triangles, output black / white.
 // The histogram and triangles only show the values; they are edited in the fields below (drag sideways,
-// Shift = fine, click to type, double-click a row name to reset it), the same as Flomfy Colour.
+// Shift = fine, click to type, double-click a row name to reset it), the same as FlomfyComp Colour.
 // Gamma's triangle sits where 0.5 lands: position = black + (white - black) * 0.5^gamma.
 const LEVELS_ID = { in_black: 0, in_white: 1, gamma: 1, out_black: 0, out_white: 1 };
 const LEVELS_DEFAULTS = Object.fromEntries(CHANNELS.map(([k]) => [k, { ...LEVELS_ID }]));
@@ -212,6 +212,10 @@ function curvesPanel(node, w) {
     let data = readSettings(w, CURVES_DEFAULTS), ch = "rgb", active = -1, doomed = false;
     const panel = el("div", PANEL_CSS);
     const [row, sel] = header(node, (c) => { ch = c; active = -1; draw(); }, () => { data[ch] = copy(CURVE_ID); changed(); });
+    const resetAll = el("button", "height:18px;padding:0 6px;background:#2b2b30;color:#dde;border:0;border-radius:2px;font:10px sans-serif;cursor:pointer;",
+        { textContent: "reset all", title: "Reset the curves of every channel (RGB, R, G, B, A)" });
+    resetAll.onclick = () => { data = copy(CURVES_DEFAULTS); active = -1; changed(); };
+    row.append(resetAll);
     const cv = el("canvas", "width:100%;display:block;cursor:crosshair;");
     panel.append(row, cv);
     panel._onWidth = () => draw();
@@ -261,15 +265,30 @@ function curvesPanel(node, w) {
 
     function changed() { draw(); writeSettings(node, w, data); }
 
+    // Mouse position in the canvas's own pixels. The graph zoom scales the panel on screen, so screen
+    // pixels are converted back (without this, clicks miss the points at any zoom but 100%).
+    function mouse(e) {
+        const r = cv.getBoundingClientRect(), k = (cv.clientWidth || r.width) / (r.width || 1);
+        return [(e.clientX - r.left) * k, (e.clientY - r.top) * k];
+    }
+
     function hit(px, py) {
-        return data[ch].findIndex((p) => { const [x, y] = toPx(p[0], p[1]); return Math.abs(x - px) <= 6 && Math.abs(y - py) <= 6; });
+        // nearest point within reach, so two close points do not fight over a click
+        let best = -1, bestD = 9;
+        data[ch].forEach((p, i) => {
+            const [x, y] = toPx(p[0], p[1]), d = Math.max(Math.abs(x - px), Math.abs(y - py));
+            if (d <= bestD) { best = i; bestD = d; }
+        });
+        return best;
     }
 
     cv.addEventListener("mousedown", (e) => {
-        const r = cv.getBoundingClientRect(), pts = data[ch];
-        let i = hit(e.clientX - r.left, e.clientY - r.top);
+        if (e.button !== 0) return;
+        const pts = data[ch], [mx0, my0] = mouse(e);
+        let i = hit(mx0, my0);
+        const grabbed = i >= 0;
         if (i < 0) {
-            const [x, y] = toVal(e.clientX - r.left, e.clientY - r.top);
+            const [x, y] = toVal(mx0, my0);
             const xi = clamp(x, 0, 1);
             if (pts.some((p) => Math.abs(p[0] - xi) < 0.01)) return;
             pts.push([+xi.toFixed(4), +clamp(y, 0, 1).toFixed(4)]);
@@ -278,11 +297,13 @@ function curvesPanel(node, w) {
         }
         active = i;
         doomed = false;
+        // a grabbed point keeps its offset from the mouse (no jump to the cursor); a new one sits under it
+        const p0 = toPx(pts[i][0], pts[i][1]), off = grabbed ? [p0[0] - mx0, p0[1] - my0] : [0, 0];
         const move = (ev) => {
-            const rr = cv.getBoundingClientRect(), mx = ev.clientX - rr.left, my = ev.clientY - rr.top;
-            const outside = mx < -25 || my < -25 || mx > rr.width + 25 || my > rr.height + 25;
+            const [mx, my] = mouse(ev), size = S();
+            const outside = mx < -25 || my < -25 || mx > size + 25 || my > size + 25;
             doomed = outside && pts.length > 2;
-            const [x, y] = toVal(mx, my);
+            const [x, y] = toVal(mx + off[0], my + off[1]);
             const lo = active > 0 ? pts[active - 1][0] + 0.005 : 0, hi = active < pts.length - 1 ? pts[active + 1][0] - 0.005 : 1;
             pts[active] = [+clamp(x, lo, hi).toFixed(4), +clamp(y, 0, 1).toFixed(4)];
             if (doomed) draw(); else changed();
@@ -295,8 +316,9 @@ function curvesPanel(node, w) {
         e.preventDefault();
         e.stopPropagation();
     });
+    cv.addEventListener("mousemove", (e) => { cv.style.cursor = hit(...mouse(e)) >= 0 ? "move" : "crosshair"; });
     cv.addEventListener("dblclick", (e) => {
-        const r = cv.getBoundingClientRect(), i = hit(e.clientX - r.left, e.clientY - r.top);
+        const i = hit(...mouse(e));
         if (i >= 0 && data[ch].length > 2) { data[ch].splice(i, 1); active = -1; changed(); }
     });
 

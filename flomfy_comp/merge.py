@@ -242,4 +242,4 @@ class MergeImages:
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompMerge": MergeImages}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompMerge": "Flomfy Merge"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompMerge": "FlomfyComp Merge"}

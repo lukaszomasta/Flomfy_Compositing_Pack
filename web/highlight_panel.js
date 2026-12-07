@@ -1,4 +1,4 @@
-// Flomfy Compositing Pack - graph panel for Flomfy Highlight Compress.
+// Flomfy Compositing Pack - graph panel for FlomfyComp Highlight Compress.
 // View only: the curve follows the node's widgets, the histograms (before = grey, after = orange) come from
 // the last run (ui.flomfy_stops). Both axes are in stops (log2), so the highlights get room; 1.0 is marked.
 // The curve formulas must agree with flomfy_comp/highlight.py.
@@ -6,7 +6,7 @@ import { app } from "../../scripts/app.js";
 import { addPanel, el } from "./comp_shared.js";
 
 const NODE_TYPE = "FlomfyCompHighlightCompress";
-const H = 150, PAD_L = 26, PAD_R = 6, PAD_T = 6, PAD_B = 16;
+const MIN_H = 110, PAD_L = 26, PAD_R = 6, PAD_T = 6, PAD_B = 16;
 const DEFAULT_RANGE = { lo: -6, hi: 4 };
 
 export function compress(x, t, c, curve) {
@@ -31,13 +31,14 @@ function params(node) {
 }
 
 function createPanel(node) {
-    const panel = el("div", "width:100%;padding:4px;box-sizing:border-box;background:#181818;");
-    const cv = el("canvas", `width:100%;height:${H}px;display:block;`);
+    // the graph takes whatever height the node has left, so it follows the node's shape
+    const panel = el("div", "width:100%;height:100%;padding:4px;box-sizing:border-box;background:#181818;");
+    const cv = el("canvas", "width:100%;height:100%;display:block;");
     panel.append(cv);
     let lastSig = "";
 
     function draw() {
-        const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 240;
+        const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 240, H = Math.max(MIN_H - 8, cv.clientHeight || MIN_H - 8);
         if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr);
         if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
         const g = cv.getContext("2d");
@@ -115,16 +116,17 @@ function createPanel(node) {
             g.textAlign = "right";
             g.fillText(`peak ${st.peak_in} → ${st.peak_out}`, PAD_L + gw - 4, PAD_T + 10);
         }
-        lastSig = JSON.stringify([p, W, !!st]);
+        lastSig = JSON.stringify([p, W, H, !!st]);
     }
 
     panel._onWidth = draw;
-    addPanel(node, "flomfy_highlight", panel, { getMinHeight: () => H + 8, getMaxHeight: () => H + 8 });
+    addPanel(node, "flomfy_highlight", panel, { getMinHeight: () => MIN_H });
     // redraw when a widget changes (cheap check on each canvas draw)
     const onDraw = node.onDrawForeground;
     node.onDrawForeground = function () {
         const r = onDraw?.apply(this, arguments);
-        if (JSON.stringify([params(node), cv.clientWidth || 240, !!node._flomfyStops]) !== lastSig) draw();
+        const h = Math.max(MIN_H - 8, cv.clientHeight || MIN_H - 8);
+        if (JSON.stringify([params(node), cv.clientWidth || 240, h, !!node._flomfyStops]) !== lastSig) draw();
         return r;
     };
     return { draw };
@@ -138,6 +140,9 @@ app.registerExtension({
         nodeType.prototype.onNodeCreated = function () {
             const r = onCreated?.apply(this, arguments);
             this._flomfyHighlight = createPanel(this);
+            // a new node starts with room for a readable graph; after that the user's size stays
+            const [w, h] = this.computeSize();
+            this.setSize([Math.max(this.size[0], w, 320), Math.max(this.size[1], h + 70)]);
             return r;
         };
         const onExecuted = nodeType.prototype.onExecuted;

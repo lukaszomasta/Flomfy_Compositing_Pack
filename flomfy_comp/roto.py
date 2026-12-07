@@ -1,4 +1,4 @@
-"""Flomfy Roto: animated bezier shapes rendered to a matte, like Nuke's old Bezier node, with several
+"""FlomfyComp Roto: animated bezier shapes rendered to a matte, like Nuke's old Bezier node, with several
 shapes per node. The shapes are drawn on the input plate in the node's own editor (web/roto_editor.js).
 
 Settings (one JSON string, written by the editor):
@@ -206,19 +206,35 @@ class Roto:
                 "combine": (COMBINE, {"default": "replace",
                                       "tooltip": "How the roto matte meets an incoming alpha: replace it, multiply, over (union) or subtract."}),
             },
-            "optional": {"alpha": ALPHA_INPUT},
+            "optional": {
+                "alpha": ALPHA_INPUT,
+                # set only by live updates (web/comp_shared.js); the editor removes the socket from the node
+                "live_frame": ("FLOMFY_LIVE_FRAME", {"tooltip": "Internal: the frame a live update renders."}),
+            },
             "hidden": {"unique_id": "UNIQUE_ID"},
         }
 
     RETURN_TYPES = ("IMAGE", "MASK")
     RETURN_NAMES = ("image", "alpha")
     FUNCTION = "run"
+    # An output node, so it runs (and the editor gets its plate) even with nothing connected after it yet.
+    # Unchanged, it comes from cache.
+    OUTPUT_NODE = True
     CATEGORY = CATEGORY_ROTO
     DESCRIPTION = "Animated bezier shapes drawn on the plate in the node's editor, rendered to the alpha."
 
-    def run(self, image, settings, combine, alpha=None, unique_id=None):
+    def run(self, image, settings, combine, alpha=None, unique_id=None, live_frame=None):
         shapes = parse_shapes(settings)
         rgb, a = image_and_alpha(image, alpha)
+        if live_frame is not None:
+            # live update: one frame, the plate the editor shows stays as it is
+            f = int(live_frame)
+            if rgb.shape[0] > 1:
+                rgb, a = rgb[min(f, rgb.shape[0] - 1)].unsqueeze(0), a[min(f, a.shape[0] - 1)].unsqueeze(0)
+            matte = render_frame(shapes, f, rgb.shape[1], rgb.shape[2], {}).to(a).unsqueeze(0)
+            out_a = combine_alpha(a[..., 0], matte, combine).unsqueeze(-1)
+            known = _plates.get(unique_id)
+            return {"ui": known[1] if known else {}, "result": outputs(rgb, out_a)}
         n, h, w, _ = rgb.shape
         cache = {}
         matte = torch.stack([render_frame(shapes, f, h, w, cache) for f in range(n)]).to(a)
@@ -234,4 +250,4 @@ class Roto:
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompRoto": Roto}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompRoto": "Flomfy Roto"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompRoto": "FlomfyComp Roto"}

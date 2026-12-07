@@ -17,7 +17,7 @@ from flomfy_comp.transform import Transform2D  # noqa: E402
 
 
 def test_names_and_defaults():
-    assert NODE_DISPLAY_NAME_MAPPINGS["FlomfyCompBlur"] == "Flomfy Blur"
+    assert NODE_DISPLAY_NAME_MAPPINGS["FlomfyCompBlur"] == "FlomfyComp Blur"
     assert Blur.INPUT_TYPES()["required"]["filter"][1]["default"] == "gaussian"
     assert Transform2D.INPUT_TYPES()["required"]["filter"][1]["default"] == "bicubic"
     assert ResizeCrop.INPUT_TYPES()["required"]["filter"][1]["default"] == "bicubic"
@@ -36,7 +36,7 @@ def test_kernels_interpolate(name):
 @pytest.mark.parametrize("name", KERNELS)
 def test_transform_kernels_identity_and_shift(name):
     img = torch.rand(1, 16, 20, 3)
-    out, a = Transform2D().run(img, 3, 0, 0, 1, name)
+    out, a = Transform2D().run(img, 3, 0, 0, 1, 1, True, name)
     assert torch.allclose(out[:, :, 3:], img[:, :, :-3], atol=1e-5)  # whole-pixel move is exact
     assert (a[:, :, :3] == 0).all() and (a[:, :, 5:] == 1).all()
 

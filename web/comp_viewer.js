@@ -1,10 +1,10 @@
-// Flomfy Compositing Pack - Flomfy Viewer: the pack's only preview, with a scrub timeline.
+// Flomfy Compositing Pack - FlomfyComp Viewer: the pack's only preview, with a scrub timeline.
 // The node writes JPEGs (full + 512px proxy, colour + alpha) to the temp folder and lists them in its ui
 // payload (see flomfy_comp/preview.py); this draws them on a canvas.
-// Also: every other Flomfy Comp node re-runs its downstream viewers when one of its widgets changes.
+// Also: every other FlomfyComp node re-runs its downstream viewers when one of its widgets changes.
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { VIEWER_TYPE, addPanel, notifyChange } from "./comp_shared.js";
+import { VIEWER_TYPE, addPanel, liveFrameOfCurrentRun, notifyChange } from "./comp_shared.js";
 
 const TRANSPORT_H = 50;
 // Frames are loaded only around the playhead: AHEAD in the play direction, BEHIND the other way.
@@ -80,15 +80,15 @@ function createViewer(node) {
     };
     sizeTag.onclick = () => { node.properties.flomfyFull = node.properties.flomfyFull !== true; showSize(); v.cache.clear(); draw(v); };
     showSize();
-    // LIVE: re-run this viewer when a Flomfy Comp node upstream changes a setting (see comp_shared.js).
+    // LIVE: re-run this viewer when a FlomfyComp node upstream changes a setting (see comp_shared.js).
     const liveTag = document.createElement("div");
     liveTag.style.cssText = "position:absolute;top:3px;right:5px;z-index:2;font:10px sans-serif;cursor:pointer;user-select:none;text-shadow:0 1px 2px rgba(0,0,0,0.85);";
     const showLive = () => {
         const on = node.properties.flomfyLive !== false;
         liveTag.textContent = on ? "LIVE" : "live off";
         liveTag.style.color = on ? "rgba(255,140,26,0.95)" : "rgba(180,200,220,0.5)";
-        liveTag.title = on ? "Setting changes on Flomfy Comp nodes upstream re-run this viewer (from cache). Click to turn off."
-                           : "Click to re-run this viewer when a Flomfy Comp node upstream changes a setting.";
+        liveTag.title = on ? "Setting changes on FlomfyComp nodes upstream re-run this viewer (from cache). Click to turn off."
+                           : "Click to re-run this viewer when a FlomfyComp node upstream changes a setting.";
     };
     liveTag.onclick = () => { node.properties.flomfyLive = node.properties.flomfyLive === false; showLive(); };
     showLive();
@@ -195,9 +195,26 @@ function prefetch(v) {
     for (let k = -BEHIND; k <= AHEAD; k++) frameImage(v, (v.cur + v.dir * k + v.count) % v.count);
 }
 
+const liveVariant = (v) => `${v.node.properties.flomfyFull === true}:${v.showAlpha}`;
+
+// A live run sends one frame: it covers that frame until the next normal run replaces everything.
+function setLiveFrame(v, frame, message) {
+    const full = v.node.properties.flomfyFull === true;
+    const set = full ? message.flomfy_frames : (message.flomfy_proxy_frames || message.flomfy_frames);
+    const alpha = full ? message.flomfy_alpha : (message.flomfy_proxy_alpha || message.flomfy_alpha);
+    const f = (v.showAlpha ? alpha : set)?.[0];
+    if (!f) return;
+    const im = new Image();
+    im.onload = () => { if (v.live?.img === im) draw(v); };
+    im.src = frameUrl(f);
+    v.live = { frame, img: im, message, variant: liveVariant(v) };
+}
+
 function draw(v) {
     if (!v.sets) return;
-    const img = frameImage(v, v.cur);
+    if (v.live && v.live.variant !== liveVariant(v)) setLiveFrame(v, v.live.frame, v.live.message); // proxy/full or RGB/A switched
+    let img = frameImage(v, v.cur);
+    if (v.live && v.live.frame === v.cur && ready(v.live.img)) img = v.live.img;
     prefetch(v);
     if (ready(img)) {
         if (v.canvas.width !== img.naturalWidth || v.canvas.height !== img.naturalHeight) {
@@ -287,6 +304,7 @@ function load(v, message) {
     };
     for (const im of v.cache.values()) im.src = "";
     v.cache.clear();
+    v.live = null;
     v.count = frames.length;
     v.cur = Math.min(v.cur, Math.max(0, v.count - 1));
     v.aspect = size[0] / Math.max(1, size[1]);
@@ -309,7 +327,7 @@ app.registerExtension({
         if (!nodeData.name.startsWith("FlomfyComp")) return;
 
         if (nodeData.name !== VIEWER_TYPE) {
-            // a widget change on any other Flomfy Comp node re-runs the viewers downstream of it
+            // a widget change on any other FlomfyComp node re-runs the viewers downstream of it
             const onCreated = nodeType.prototype.onNodeCreated;
             nodeType.prototype.onNodeCreated = function () {
                 const r = onCreated?.apply(this, arguments);
@@ -338,7 +356,11 @@ app.registerExtension({
         const onExecuted = nodeType.prototype.onExecuted;
         nodeType.prototype.onExecuted = function (message) {
             const r = onExecuted?.apply(this, arguments);
-            if (this._flomfyViewer && message?.flomfy_frames) load(this._flomfyViewer, message);
+            const v = this._flomfyViewer, live = liveFrameOfCurrentRun();
+            if (v && message?.flomfy_frames) {
+                if (live !== null && message.flomfy_frames.length === 1 && v.count > 1) setLiveFrame(v, live, message);
+                else load(v, message);
+            }
             return r;
         };
 

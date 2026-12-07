@@ -1,10 +1,10 @@
-"""Flomfy Blur: box, triangle, quadratic or gaussian blur.
+"""FlomfyComp Blur: box, triangle, quadratic or gaussian blur.
 
 `size` is the reach of the blur in pixels, the same for every filter:
   box        flat, out to `size` pixels each side
   triangle   tent, falling to 0 at `size` pixels
   quadratic  quadratic B-spline (smooth bell), falling to 0 at `size` pixels
-  gaussian   sigma = size / 2 (the visible edge is about `size` wide, as Flomfy Roto's feather), cut at 3 sigma
+  gaussian   sigma = size / 2 (the visible edge is about `size` wide, as FlomfyComp Roto's feather), cut at 3 sigma
 
 repeat_edge: outside the frame the border pixels repeat, so the edges do not darken and alpha does not
 fall off. Off: outside the frame is black with alpha 0 (Nuke's default).
@@ -111,4 +111,4 @@ class Blur:
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompBlur": Blur}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompBlur": "Flomfy Blur"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompBlur": "FlomfyComp Blur"}

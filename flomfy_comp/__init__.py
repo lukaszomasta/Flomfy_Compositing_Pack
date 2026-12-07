@@ -5,9 +5,9 @@ optionally NODE_DISPLAY_NAME_MAPPINGS), then add it to MODULES below.
 Node IDs are prefixed "FlomfyComp" and must never be renamed: saved workflows use them.
 """
 
-from . import blur, colour, curves, highlight, levels, merge, resize, roto, transform, viewer
+from . import blur, colour, curves, highlight, levels, live, merge, resize, roto, transform, viewer
 
-MODULES = [merge, levels, curves, colour, highlight, blur, transform, resize, roto, viewer]
+MODULES = [merge, levels, curves, colour, highlight, blur, transform, resize, roto, viewer, live]
 
 NODE_CLASS_MAPPINGS = {}
 NODE_DISPLAY_NAME_MAPPINGS = {}

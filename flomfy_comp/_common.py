@@ -8,7 +8,7 @@ import json
 
 import torch
 
-CATEGORY_ROOT = "Flomfy Comp"
+CATEGORY_ROOT = "FlomfyComp"
 CATEGORY_MERGE = f"{CATEGORY_ROOT}/merge"
 CATEGORY_COLOUR = f"{CATEGORY_ROOT}/colour"
 CATEGORY_TRANSFORM = f"{CATEGORY_ROOT}/transform"

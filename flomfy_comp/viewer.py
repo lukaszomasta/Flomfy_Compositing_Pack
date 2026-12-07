@@ -1,4 +1,4 @@
-"""Flomfy Viewer: the pack's only preview. Shows its input on the node with a scrub timeline
+"""FlomfyComp Viewer: the pack's only preview. Shows its input on the node with a scrub timeline
 (web/comp_viewer.js) and re-runs from cache when a Flomfy Comp node upstream changes a setting."""
 
 from ._common import ALPHA_INPUT, CATEGORY_VIEW, image_and_alpha
@@ -25,4 +25,4 @@ class Viewer:
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompViewer": Viewer}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompViewer": "Flomfy Viewer"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompViewer": "FlomfyComp Viewer"}

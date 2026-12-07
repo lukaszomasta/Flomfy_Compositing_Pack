@@ -1,4 +1,4 @@
-"""Flomfy Resize/Crop: crop pixels off each edge, then resize. Width or height 0 keeps that size;
+"""FlomfyComp Resize/Crop: crop pixels off each edge, then resize. Width or height 0 keeps that size;
 with keep_proportions the height follows the width (or the width follows the height when width is 0).
 Filters: bicubic (default), simon and lanczos4 (see _filters.py; antialiased when shrinking), area,
 bilinear, nearest."""
@@ -70,4 +70,4 @@ class ResizeCrop:
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompResizeCrop": ResizeCrop}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompResizeCrop": "Flomfy Resize/Crop"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompResizeCrop": "FlomfyComp Resize/Crop"}

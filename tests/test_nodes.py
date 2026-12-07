@@ -23,7 +23,7 @@ def test_ids_and_names():
     ids = {"FlomfyCompMerge", "FlomfyCompViewer", "FlomfyCompLevels", "FlomfyCompCurves", "FlomfyCompColour",
            "FlomfyCompTransform2D", "FlomfyCompResizeCrop"}
     assert ids <= set(NODE_CLASS_MAPPINGS)
-    assert all(NODE_DISPLAY_NAME_MAPPINGS[i].startswith("Flomfy ") for i in ids)
+    assert all(NODE_DISPLAY_NAME_MAPPINGS[i].startswith("FlomfyComp ") for i in ids)
 
 
 def test_load_settings_fills_defaults_and_rejects_bad_json():
@@ -105,17 +105,17 @@ def bright(img):
 def test_transform_directions():
     node = Transform2D()
     img = dot_image()
-    out, a = node.run(img, 5, 0, 0, 1, "nearest")
+    out, a = node.run(img, 5, 0, 0, 1, 1, True, "nearest")
     assert bright(out) == (10, 20) and out.shape == img.shape
-    out, _ = node.run(img, 0, 3, 0, 1, "nearest")
+    out, _ = node.run(img, 0, 3, 0, 1, 1, True, "nearest")
     assert bright(out) == (7, 15)  # +y is up
-    out, _ = node.run(dot_image(y=10, x=20), 0, 0, 90, 1, "nearest")
+    out, _ = node.run(dot_image(y=10, x=20), 0, 0, 90, 1, 1, True, "nearest")
     assert bright(out) == (5, 15)  # counter-clockwise: right of centre goes above it
-    out, _ = node.run(dot_image(y=10, x=18), 0, 0, 0, 2, "nearest")
+    out, _ = node.run(dot_image(y=10, x=18), 0, 0, 0, 2, 1, True, "nearest")
     lit = (out[0, ..., 0] > 0.5).nonzero().float()
     # 1px dot 3px right of centre (col 18) -> a 2px block centred 6px right of centre (col 21)
     assert lit[:, 1].mean().item() == pytest.approx(21.0, abs=0.6) and lit[:, 0].mean().item() == pytest.approx(9.5, abs=0.6)
-    _, a = node.run(torch.ones(1, 10, 10, 3), 5, 0, 0, 1, "bilinear")
+    _, a = node.run(torch.ones(1, 10, 10, 3), 5, 0, 0, 1, 1, True, "bilinear")
     assert a[0, 5, 0] == 0 and a[0, 5, 9] == 1  # uncovered area has alpha 0
 
 
@@ -138,5 +138,25 @@ def test_resize_crop():
 def test_every_node_float32_and_passes_alpha():
     img, alpha = torch.rand(1, 8, 8, 3).half(), torch.full((1, 8, 8), 0.5)
     for out in (Levels().run(img, "", alpha)["result"], Curves().run(img, "", alpha)["result"], Colour().run(img, "", alpha),
-                Transform2D().run(img, 0, 0, 0, 1, "bilinear", alpha), ResizeCrop().run(img, 0, 0, 0, 0, 0, 0, True, "area", alpha)):
+                Transform2D().run(img, 0, 0, 0, 1, 1, True, "bilinear", alpha), ResizeCrop().run(img, 0, 0, 0, 0, 0, 0, True, "area", alpha)):
         assert out[0].dtype == torch.float32 and torch.allclose(out[1], alpha)
+
+
+@pytest.mark.parametrize("filt", ["nearest", "bicubic"])
+def test_transform_flip_and_separate_scale(filt):
+    node = Transform2D()
+    img = torch.rand(1, 12, 16, 3)
+    out, a = node.run(img, 0, 0, 0, -1, 1, False, filt)
+    assert torch.allclose(out, img.flip(2), atol=1e-5) and (a == 1).all()  # horizontal flip
+    out, _ = node.run(img, 0, 0, 0, 1, -1, False, filt)
+    assert torch.allclose(out, img.flip(1), atol=1e-5)  # vertical flip
+    out, _ = node.run(img, 0, 0, 0, -1, 5, True, filt)
+    assert torch.allclose(out, img.flip(2), atol=1e-5)  # uniform: scale_y takes scale_x's size, keeps its sign
+    out, _ = node.run(img, 0, 0, 0, 1, -0.3, True, filt)
+    assert torch.allclose(out, img.flip(1), atol=1e-5)
+    out, _ = node.run(img, 0, 0, 0, -1, -1, False, filt)
+    assert torch.allclose(out, img.flip(1).flip(2), atol=1e-5)
+    # scale_x 2 only: a dot 3px right of centre goes 6px right, its row stays
+    out, _ = node.run(dot_image(y=10, x=18), 0, 0, 0, 2, 1, False, "nearest")
+    lit = (out[0, ..., 0] > 0.5).nonzero().float()
+    assert lit[:, 1].mean().item() == pytest.approx(21.0, abs=0.6) and (lit[:, 0] == 10).all()

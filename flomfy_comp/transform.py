@@ -1,10 +1,13 @@
-"""Flomfy 2D Transform: move, rotate and scale around the image centre. The output keeps the input's
+"""FlomfyComp 2D Transform: move, rotate and scale around the image centre. The output keeps the input's
 resolution (anything moved off frame is cropped); uncovered areas are black with alpha 0.
 
 Compositing conventions (Nuke / Flame): +y moves up, positive rotation is counter-clockwise.
+Scale is per axis (applied before the rotation, along the image's own axes); a negative scale flips that
+axis. With `uniform` on, scale_y takes scale_x's size but keeps its own sign, so each axis can still be
+flipped on its own.
 Colour is filtered premultiplied and divided back by the filtered alpha, so edges do not go dark.
 Filters: bicubic (default), simon and lanczos4 (see _filters.py), bilinear, nearest. The kernel is not
-widened when scaling down, so a large shrink can alias: use Flomfy Resize/Crop for that.
+widened when scaling down, so a large shrink can alias: use FlomfyComp Resize/Crop for that.
 """
 
 import math
@@ -17,18 +20,30 @@ from ._filters import KERNELS, sample_2d
 FILTERS = ["bicubic", "simon", "lanczos4", "bilinear", "nearest"]
 
 
-def transform(rgb, a, x, y, rotate, scale, filter_name="bicubic"):
+def linked_scale_y(scale_x, scale_y, uniform):
+    """scale_y as used: with uniform on, scale_x's size with scale_y's own sign (flip)."""
+    return math.copysign(abs(scale_x), scale_y) if uniform else scale_y
+
+
+def _inverse_scale(v):
+    """1 / v, keeping the sign (negative = flip); a zero scale becomes a tiny one."""
+    return 1.0 / math.copysign(max(abs(v), 1e-6), v)
+
+
+def transform(rgb, a, x, y, rotate, scale_x, scale_y=None, filter_name="bicubic"):
     n, h, w, _ = rgb.shape
-    if x == 0 and y == 0 and rotate == 0 and scale == 1:
+    if scale_y is None:
+        scale_y = scale_x
+    if x == 0 and y == 0 and rotate == 0 and scale_x == 1 and scale_y == 1:
         return rgb, a
     t = torch.cat([rgb * a, a], dim=-1).movedim(-1, 1)  # (N,4,H,W), premultiplied
     # Output pixel -> source pixel, in pixel units around the centre (y down in image space).
     r = math.radians(rotate)
     c, s = math.cos(r), math.sin(r)
-    k = 1.0 / max(scale, 1e-6)
-    # inverse of: scale, rotate counter-clockwise (screen), translate (x right, y up)
-    m00, m01 = c * k, -s * k
-    m10, m11 = s * k, c * k
+    kx, ky = _inverse_scale(scale_x), _inverse_scale(scale_y)
+    # inverse of: scale (image axes), rotate counter-clockwise (screen), translate (x right, y up)
+    m00, m01 = c * kx, -s * kx
+    m10, m11 = s * ky, c * ky
     tx, ty = x, -y
     if filter_name in KERNELS:
         # source position of each output pixel centre: src = M (dst - T), around the centre
@@ -86,7 +101,12 @@ class Transform2D:
                 "x": ("FLOAT", {"default": 0.0, "min": -100000, "max": 100000, "step": 1, "tooltip": "Pixels, + moves right."}),
                 "y": ("FLOAT", {"default": 0.0, "min": -100000, "max": 100000, "step": 1, "tooltip": "Pixels, + moves up."}),
                 "rotate": ("FLOAT", {"default": 0.0, "min": -3600, "max": 3600, "step": 0.1, "tooltip": "Degrees, + is counter-clockwise."}),
-                "scale": ("FLOAT", {"default": 1.0, "min": 0.001, "max": 100, "step": 0.01}),
+                "scale_x": ("FLOAT", {"default": 1.0, "min": -100, "max": 100, "step": 0.01,
+                                      "tooltip": "Width scale. Negative flips horizontally."}),
+                "scale_y": ("FLOAT", {"default": 1.0, "min": -100, "max": 100, "step": 0.01,
+                                      "tooltip": "Height scale. Negative flips vertically. With uniform on, only its sign counts."}),
+                "uniform": ("BOOLEAN", {"default": True,
+                                        "tooltip": "Keep the height scale the same size as the width scale (each keeps its own flip)."}),
                 "filter": (FILTERS, {"default": "bicubic",
                                      "tooltip": "bicubic: Keys cubic. simon: sharper cubic. lanczos4: sharpest, can ring."}),
             },
@@ -97,12 +117,12 @@ class Transform2D:
     RETURN_NAMES = ("image", "alpha")
     FUNCTION = "run"
     CATEGORY = CATEGORY_TRANSFORM
-    DESCRIPTION = "Move, rotate and scale around the centre. Keeps the input resolution; uncovered areas get alpha 0."
+    DESCRIPTION = "Move, rotate and scale (per axis, negative flips) around the centre. Keeps the input resolution; uncovered areas get alpha 0."
 
-    def run(self, image, x, y, rotate, scale, filter, alpha=None):
+    def run(self, image, x, y, rotate, scale_x, scale_y, uniform, filter, alpha=None):
         rgb, a = image_and_alpha(image, alpha)
-        return outputs(*transform(rgb, a, x, y, rotate, scale, filter))
+        return outputs(*transform(rgb, a, x, y, rotate, scale_x, linked_scale_y(scale_x, scale_y, uniform), filter))
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompTransform2D": Transform2D}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompTransform2D": "Flomfy 2D Transform"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompTransform2D": "FlomfyComp 2D Transform"}

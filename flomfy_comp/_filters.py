@@ -1,4 +1,4 @@
-"""Resampling filters shared by Flomfy Resize/Crop and Flomfy 2D Transform (named as in Nuke):
+"""Resampling filters shared by FlomfyComp Resize/Crop and FlomfyComp 2D Transform (named as in Nuke):
 
   bicubic   Keys / Catmull-Rom cubic (B=0, C=0.5): sharp, a little overshoot. The default.
   simon     cubic B=0, C=0.75: sharper than bicubic, more overshoot.

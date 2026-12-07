@@ -1,4 +1,4 @@
-"""Flomfy Curves: After Effects style Curves for the RGB master and R, G, B, A separately.
+"""FlomfyComp Curves: After Effects style Curves for the RGB master and R, G, B, A separately.
 
 Settings live in one JSON string of control points per channel, edited by the Curves panel in
 web/grade_widgets.js. The curve through the points is a monotone cubic (no overshoot); the panel draws
@@ -105,4 +105,4 @@ class Curves:
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompCurves": Curves}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompCurves": "Flomfy Curves"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompCurves": "FlomfyComp Curves"}

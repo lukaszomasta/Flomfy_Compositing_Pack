@@ -1,4 +1,4 @@
-"""Flomfy Colour: Nuke Grade / ColorCorrect style lift, gamma, gain, contrast, saturation and hue.
+"""FlomfyComp Colour: Nuke Grade / ColorCorrect style lift, gamma, gain, contrast, saturation and hue.
 
 Each control has a master value and R, G, B values (hue is master only: a hue rotation turns the
 colour as a whole, so it has no single-channel form). The panel in web/grade_widgets.js edits one
@@ -88,4 +88,4 @@ class Colour:
 
 
 NODE_CLASS_MAPPINGS = {"FlomfyCompColour": Colour}
-NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompColour": "Flomfy Colour"}
+NODE_DISPLAY_NAME_MAPPINGS = {"FlomfyCompColour": "FlomfyComp Colour"}
