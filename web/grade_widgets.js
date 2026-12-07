@@ -97,7 +97,11 @@ function levelsPanel(node, w) {
     let data = readSettings(w, LEVELS_DEFAULTS), ch = "rgb";
     const panel = el("div", PANEL_CSS);
     const [row, sel] = header(node, (c) => { ch = c; draw(); }, () => { data[ch] = { ...LEVELS_ID }; changed(); });
-    const cv = el("canvas", `width:100%;height:${LV.CANVAS_H}px;display:block;`);
+    const resetAll = el("button", "height:18px;padding:0 6px;background:#2b2b30;color:#dde;border:0;border-radius:2px;font:10px sans-serif;cursor:pointer;",
+        { textContent: "reset all", title: "Reset the levels of every channel (RGB, R, G, B, A)" });
+    resetAll.onclick = () => { data = copy(LEVELS_DEFAULTS); changed(); };
+    row.append(resetAll);
+    const cv =el("canvas", `width:100%;height:${LV.CANVAS_H}px;display:block;`);
     const fields = {};
     const grid = el("div", "display:grid;grid-template-columns:48px repeat(3, 1fr);gap:2px 3px;align-items:center;");
     for (const t of ["", "black", "gamma", "white"]) grid.append(el("div", "text-align:center;color:#789;height:12px;", { textContent: t }));
