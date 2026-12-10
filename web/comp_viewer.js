@@ -321,6 +321,12 @@ function load(v, message) {
     draw(v);
 }
 
+// live_frame is set only inside live-update prompts (comp_shared.js), never wired by the user.
+function dropLiveSocket(node) {
+    const i = (node.inputs || []).findIndex((x) => x.name === "live_frame");
+    if (i >= 0) node.removeInput(i);
+}
+
 app.registerExtension({
     name: "Flomfy.CompViewer",
     async beforeRegisterNodeDef(nodeType, nodeData) {
@@ -332,6 +338,7 @@ app.registerExtension({
             nodeType.prototype.onNodeCreated = function () {
                 const r = onCreated?.apply(this, arguments);
                 const node = this;
+                dropLiveSocket(this);
                 for (const w of this.widgets || []) {
                     const cb = w.callback;
                     w.callback = function () {
@@ -340,6 +347,12 @@ app.registerExtension({
                         return out;
                     };
                 }
+                return r;
+            };
+            const onConfigure = nodeType.prototype.onConfigure;
+            nodeType.prototype.onConfigure = function () {
+                const r = onConfigure?.apply(this, arguments);
+                dropLiveSocket(this);
                 return r;
             };
             return;

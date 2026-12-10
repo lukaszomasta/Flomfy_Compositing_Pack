@@ -46,14 +46,16 @@ export function el(tag, css, props = {}) {
 // re-run (partial execution: only what the viewers need, everything unchanged comes from cache).
 //  - while changes keep coming: a "live" run of just the frame each viewer shows. Its prompt is rewritten
 //    so every IMAGE / MASK flowing into the changed part of the graph passes a FlomfyCompLiveFrame node
-//    (keeps one frame), and Roto nodes in that part get live_frame. Normal prompts never contain these, so
-//    the cache entries of normal runs are untouched.
+//    (keeps one frame), and Roto nodes in that part get live_frame. Temporal nodes (Denoise) need the
+//    frames around the shown one, so their image input is left whole and they get live_frame instead.
+//    Normal prompts never contain these, so the cache entries of normal runs are untouched.
 //  - when the changes stop (FULL_DELAY_MS): a normal run of all frames, as before.
 // Runs are posted straight to /prompt with our own prompt id (so "after queue" widget controls such as seed
 // randomize do not fire, and the viewers can tell a live result from a normal one) and are deleted from
 // history when they end. Rewiring is not live: that needs a normal Queue.
 const LIVE_DELAY_MS = 40, FULL_DELAY_MS = 700;
 const LIVE_TYPE = "FlomfyCompLiveFrame", ROTO_TYPE = "FlomfyCompRoto";
+const TEMPORAL_TYPES = new Set(["FlomfyCompDenoise"]); // read neighbouring frames: whole image + live_frame
 const targets = new Set(), changed = new Set();
 let liveTimer = 0, fullTimer = 0, wantLive = false, wantFull = false, inflight = null, executing = null;
 const liveRuns = new Map(); // prompt id -> frame, for live runs
@@ -118,8 +120,10 @@ function liveOnly(output, frame) {
     for (const id of region) {
         const entry = output[id];
         if (!entry) continue;
+        const temporal = TEMPORAL_TYPES.has(entry.class_type);
         for (const [name, value] of Object.entries(entry.inputs)) {
             if (!Array.isArray(value) || region.has(String(value[0]))) continue;
+            if (temporal && name === "image") continue;
             const src = app.graph.getNodeById(value[0]);
             const type = src?.outputs?.[value[1]]?.type;
             if (type !== "IMAGE" && type !== "MASK") continue;
@@ -130,7 +134,7 @@ function liveOnly(output, frame) {
             }
             entry.inputs[name] = [key, pickers.get(key)];
         }
-        if (entry.class_type === ROTO_TYPE) entry.inputs.live_frame = frame;
+        if (entry.class_type === ROTO_TYPE || temporal) entry.inputs.live_frame = frame;
     }
 }
 
