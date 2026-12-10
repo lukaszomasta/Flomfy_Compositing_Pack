@@ -1,7 +1,7 @@
 [project]
 name = "flomfy-compositing-pack"
 description = "Compositing nodes for ComfyUI: Merge (29 operations), Viewer with scrub timeline and live updates, Levels, Curves, Colour, Highlight Compress, Blur, Denoise (temporal + wavelet), 2D Transform, Resize/Crop, Roto, Generator (solid colour, checkerboard, voronoi). 32-bit float, alpha travels with the image."
-version = "0.1.0"
+version = "0.2.0"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = []
